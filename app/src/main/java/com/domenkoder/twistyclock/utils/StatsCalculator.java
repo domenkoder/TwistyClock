@@ -4,9 +4,10 @@ import com.domenkoder.twistyclock.model.Solve;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Pomožni razred za izračun statistik reševanja Rubikove kocke (povprečja, ao5, ao12, ao50, ao10, najboljši časi).
+ * Pomožni razred za izračun statistik reševanja Rubikove kocke (povprečja, ao5, ao12, ao50, ao10, standardni odklon, najboljši časi).
  */
 public class StatsCalculator {
 
@@ -24,6 +25,31 @@ public class StatsCalculator {
         }
         if (count == 0) return -1;
         return total / count;
+    }
+
+    /**
+     * Izračuna standardni odklon (standard deviation) vseh veljavnih rešitev v milisekundah.
+     */
+    public static double calculateStandardDeviation(List<Solve> solves) {
+        if (solves.isEmpty()) return -1;
+        List<Long> validTimes = new ArrayList<>();
+        long sum = 0;
+        for (Solve s : solves) {
+            if (s.getPenalty() == Solve.Penalty.DNF) continue;
+            long t = s.getEffectiveTimeMs();
+            validTimes.add(t);
+            sum += t;
+        }
+        if (validTimes.size() <= 1) return 0.0;
+
+        double mean = (double) sum / validTimes.size();
+        double varianceSum = 0;
+        for (long t : validTimes) {
+            double diff = t - mean;
+            varianceSum += diff * diff;
+        }
+        double variance = varianceSum / validTimes.size();
+        return Math.sqrt(variance);
     }
 
     /**
@@ -68,7 +94,7 @@ public class StatsCalculator {
     }
 
     /**
-     * Vrne najboljši čas med vsemi rešitvami.
+     * Vrne najboljši čas (PB - Personal Best) med vsemi rešitvami.
      */
     public static long getBestTime(List<Solve> solves) {
         long best = Long.MAX_VALUE;
@@ -88,7 +114,6 @@ public class StatsCalculator {
         long bestAo = Long.MAX_VALUE;
         for (int i = n; i <= solves.size(); i++) {
             List<Solve> sub = solves.subList(i - n, i);
-            // Kličemo calculateAverage za posamezno okno velikosti n
             long ao = calculateAverage(sub, n);
             if (ao > 0 && ao < bestAo) {
                 bestAo = ao;

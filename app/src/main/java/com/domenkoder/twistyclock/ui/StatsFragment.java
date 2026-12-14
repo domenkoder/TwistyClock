@@ -18,11 +18,11 @@ import com.domenkoder.twistyclock.utils.StatsCalculator;
 import java.util.List;
 
 /**
- * Fragment za prikaz naprednih statistik (najboljši čas, mean, ao5, ao12, ao50, ao10) in grafa hitrosti.
+ * Fragment za prikaz naprednih statistik (najboljši čas/PB, mean, ao5, ao12, ao50, ao10, standardni odklon, count) in grafa hitrosti.
  */
 public class StatsFragment extends Fragment {
 
-    private TextView tvStatBest, tvStatMean, tvStatAo5, tvStatAo12, tvStatAo10Ao50, tvStatTotal;
+    private TextView tvStatBest, tvStatMean, tvStatAo5, tvStatAo12, tvStatAo10Ao50, tvStatTotal, tvStatStdDev;
     private LineGraphView lineGraphView;
 
     @Nullable
@@ -36,6 +36,7 @@ public class StatsFragment extends Fragment {
         tvStatAo12 = view.findViewById(R.id.tvStatAo12);
         tvStatAo10Ao50 = view.findViewById(R.id.tvStatAo10Ao50);
         tvStatTotal = view.findViewById(R.id.tvStatTotal);
+        tvStatStdDev = view.findViewById(R.id.tvStatStdDev);
         lineGraphView = view.findViewById(R.id.lineGraphView);
 
         updateStats();
@@ -54,6 +55,9 @@ public class StatsFragment extends Fragment {
 
         long mean = StatsCalculator.calculateMean(solves);
         tvStatMean.setText(mean > 0 ? Solve.formatMs(mean) : "--");
+
+        double stdDev = StatsCalculator.calculateStandardDeviation(solves);
+        tvStatStdDev.setText(stdDev >= 0 ? Solve.formatMs((long) stdDev) : "--");
 
         // Ao5
         long ao5 = StatsCalculator.calculateAverage(solves, 5);

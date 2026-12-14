@@ -12,4 +12,8 @@
         android:id="@+id/nav_stats"
         android:icon="@android:drawable/ic_menu_sort_by_size"
         android:title="Statistika"/>
+    <item
+        android:id="@+id/nav_settings"
+        android:icon="@android:drawable/ic_menu_preferences"
+        android:title="Nastavitve"/>
 </menu>
