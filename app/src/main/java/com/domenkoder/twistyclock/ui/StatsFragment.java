@@ -18,7 +18,7 @@ import com.domenkoder.twistyclock.utils.StatsCalculator;
 import java.util.List;
 
 /**
- * Fragment za prikaz naprednih statistik (najboljši čas/PB, mean, ao5, ao12, ao50, ao10, standardni odklon, count) in grafa hitrosti.
+ * Fragment za prikaz naprednih statistik za trenutno aktivno sejo (PB, mean, ao5, ao12, ao50, ao10, standardni odklon, graf).
  */
 public class StatsFragment extends Fragment {
 
@@ -46,7 +46,8 @@ public class StatsFragment extends Fragment {
 
     public void updateStats() {
         if (getContext() == null) return;
-        List<Solve> solves = SolveRepository.loadSolves(requireContext());
+        String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
+        List<Solve> solves = SolveRepository.loadSolvesForSession(requireContext(), activeSessionId);
 
         tvStatTotal.setText(String.valueOf(solves.size()));
 

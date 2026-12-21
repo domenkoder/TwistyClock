@@ -23,15 +23,16 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Fragment za prikaz zgodovine vseh rešitev z možnostjo urejanja kazni (+2, DNF) in brisanja.
- * Vsebuje varnostne preverbe za preprečevanje zrušitev (crashov).
+ * Fragment za prikaz zgodovine rešitev za trenutno aktivno sejo po navdihu Twisty Timerja.
+ * Omogoča urejanje kazni in brisanje z varnostnimi preverbami.
  */
 public class HistoryFragment extends Fragment implements HistoryAdapter.OnSolveActionListener {
 
     private RecyclerView recyclerView;
     private TextView tvEmptyHistory;
     private HistoryAdapter adapter;
-    private List<Solve> solves = new ArrayList<>();
+    private List<Solve> sessionSolves = new ArrayList<>();
+    private List<Solve> allSolves = new ArrayList<>();
 
     @Nullable
     @Override
@@ -44,23 +45,24 @@ public class HistoryFragment extends Fragment implements HistoryAdapter.OnSolveA
 
         loadData();
 
-        btnClearHistory.setOnClickListener(v -> clearAllHistory());
+        btnClearHistory.setOnClickListener(v -> clearSessionHistory());
 
         return view;
     }
 
-    /**
-     * Naloži podatke iz repozitorija in osveži prikaz v RecyclerView.
-     */
     public void loadData() {
         if (getContext() == null) return;
-        solves = SolveRepository.loadSolves(requireContext());
-        if (solves == null) {
-            solves = new ArrayList<>();
+        allSolves = SolveRepository.loadSolves(requireContext());
+        String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
+
+        sessionSolves = new ArrayList<>();
+        for (Solve s : allSolves) {
+            if (s.getSessionId().equals(activeSessionId)) {
+                sessionSolves.add(s);
+            }
         }
 
-        // Ustvarimo kopijo za prikaz v obratnem vrstnem redu (najnovejše na vrhu)
-        List<Solve> displayList = new ArrayList<>(solves);
+        List<Solve> displayList = new ArrayList<>(sessionSolves);
         Collections.reverse(displayList);
 
         if (adapter == null) {
@@ -93,57 +95,76 @@ public class HistoryFragment extends Fragment implements HistoryAdapter.OnSolveA
     @Override
     public void onPenaltyPlus2(int position) {
         if (getContext() == null) return;
-        solves = SolveRepository.loadSolves(requireContext());
-        int actualIndex = solves.size() - 1 - position;
-        if (actualIndex < 0 || actualIndex >= solves.size()) return;
-        
-        Solve s = solves.get(actualIndex);
-        if (s.getPenalty() == Solve.Penalty.PLUS_2) {
-            s.setPenalty(Solve.Penalty.NONE);
-        } else {
-            s.setPenalty(Solve.Penalty.PLUS_2);
-        }
-        SolveRepository.saveSolves(requireContext(), solves);
-        loadData();
+        updateTargetSolvePenalty(position, Solve.Penalty.PLUS_2);
     }
 
     @Override
     public void onPenaltyDnf(int position) {
         if (getContext() == null) return;
-        solves = SolveRepository.loadSolves(requireContext());
-        int actualIndex = solves.size() - 1 - position;
-        if (actualIndex < 0 || actualIndex >= solves.size()) return;
-        
-        Solve s = solves.get(actualIndex);
-        if (s.getPenalty() == Solve.Penalty.DNF) {
-            s.setPenalty(Solve.Penalty.NONE);
-        } else {
-            s.setPenalty(Solve.Penalty.DNF);
+        updateTargetSolvePenalty(position, Solve.Penalty.DNF);
+    }
+
+    private void updateTargetSolvePenalty(int position, Solve.Penalty penalty) {
+        allSolves = SolveRepository.loadSolves(requireContext());
+        String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
+
+        List<Solve> currentSession = new ArrayList<>();
+        for (Solve s : allSolves) {
+            if (s.getSessionId().equals(activeSessionId)) {
+                currentSession.add(s);
+            }
         }
-        SolveRepository.saveSolves(requireContext(), solves);
+        Collections.reverse(currentSession); // ker je prikaz obrnjen
+
+        if (position < 0 || position >= currentSession.size()) return;
+        Solve target = currentSession.get(position);
+
+        for (Solve s : allSolves) {
+            if (s.getId() == target.getId()) {
+                if (s.getPenalty() == penalty) {
+                    s.setPenalty(Solve.Penalty.NONE);
+                } else {
+                    s.setPenalty(penalty);
+                }
+                break;
+            }
+        }
+
+        SolveRepository.saveSolves(requireContext(), allSolves);
         loadData();
     }
 
     @Override
     public void onDelete(int position) {
         if (getContext() == null) return;
-        solves = SolveRepository.loadSolves(requireContext());
-        int actualIndex = solves.size() - 1 - position;
-        if (actualIndex < 0 || actualIndex >= solves.size()) return;
-        
-        solves.remove(actualIndex);
-        SolveRepository.saveSolves(requireContext(), solves);
+        allSolves = SolveRepository.loadSolves(requireContext());
+        String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
+
+        List<Solve> currentSession = new ArrayList<>();
+        for (Solve s : allSolves) {
+            if (s.getSessionId().equals(activeSessionId)) {
+                currentSession.add(s);
+            }
+        }
+        Collections.reverse(currentSession);
+
+        if (position < 0 || position >= currentSession.size()) return;
+        Solve target = currentSession.get(position);
+
+        allSolves.removeIf(s -> s.getId() == target.getId());
+        SolveRepository.saveSolves(requireContext(), allSolves);
         loadData();
         Toast.makeText(requireContext(), "Rešitev izbrisana", Toast.LENGTH_SHORT).show();
     }
 
-    private void clearAllHistory() {
+    private void clearSessionHistory() {
         if (getContext() == null) return;
-        solves = SolveRepository.loadSolves(requireContext());
-        if (solves == null || solves.isEmpty()) return;
-        solves.clear();
-        SolveRepository.saveSolves(requireContext(), solves);
+        allSolves = SolveRepository.loadSolves(requireContext());
+        String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
+
+        allSolves.removeIf(s -> s.getSessionId().equals(activeSessionId));
+        SolveRepository.saveSolves(requireContext(), allSolves);
         loadData();
-        Toast.makeText(requireContext(), "Zgodovina je bila očiščena", Toast.LENGTH_SHORT).show();
+        Toast.makeText(requireContext(), "Seja je bila očiščena", Toast.LENGTH_SHORT).show();
     }
 }

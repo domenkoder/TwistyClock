@@ -29,6 +29,16 @@
             android:gravity="center">
 
             <TextView
+                android:id="@+id/tvActiveSession"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Seja: Session 1"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="?attr/colorPrimary"
+                android:layout_marginBottom="4dp"/>
+
+            <TextView
                 android:id="@+id/tvScramble"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -65,18 +75,30 @@
                     app:layout_constraintEnd_toEndOf="parent">
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnManualEntry"
+                        style="Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Ročni"
+                        android:layout_marginEnd="6dp"
+                        android:textSize="12sp"
+                        android:paddingHorizontal="8dp"/>
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnNewScramble"
                         style="Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nov premešalec"
-                        android:layout_marginEnd="8dp"/>
+                        android:text="Nov"
+                        android:layout_marginEnd="6dp"
+                        android:textSize="12sp"
+                        android:paddingHorizontal="8dp"/>
 
                     <com.google.android.material.switchmaterial.SwitchMaterial
                         android:id="@+id/switchInspection"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="15s ogled"
+                        android:text="15s"
                         android:checked="true"/>
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>
