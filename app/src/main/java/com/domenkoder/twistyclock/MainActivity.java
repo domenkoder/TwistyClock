@@ -63,7 +63,7 @@ public class MainActivity extends AppCompatActivity {
 
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
         bottomNavigationView.setOnItemSelectedListener(item -> {
-            Fragment selectedFragment = timerFragment;
+            Fragment selectedFragment;
             int itemId = item.getItemId();
             if (itemId == R.id.nav_timer) {
                 selectedFragment = timerFragment;
@@ -73,7 +73,7 @@ public class MainActivity extends AppCompatActivity {
             } else if (itemId == R.id.nav_stats) {
                 statsFragment.updateStats();
                 selectedFragment = statsFragment;
-            } else if (itemId == R.id.nav_settings) {
+            } else {
                 selectedFragment = settingsFragment;
             }
 

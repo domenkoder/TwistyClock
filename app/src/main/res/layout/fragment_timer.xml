@@ -32,7 +32,7 @@
                 android:id="@+id/tvActiveSession"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Seja: Session 1"
+                android:text="@string/session_label"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorPrimary"
@@ -87,7 +87,7 @@
                         style="Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ročni"
+                        android:text="@string/btn_manual"
                         android:layout_marginEnd="6dp"
                         android:textSize="12sp"
                         android:paddingHorizontal="8dp"/>
@@ -97,7 +97,7 @@
                         style="Widget.Material3.Button.TonalButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nov"
+                        android:text="@string/btn_new"
                         android:layout_marginEnd="6dp"
                         android:textSize="12sp"
                         android:paddingHorizontal="8dp"/>
@@ -106,7 +106,7 @@
                         android:id="@+id/switchInspection"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="15s"
+                        android:text="@string/btn_15s"
                         android:checked="true"/>
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -131,7 +131,7 @@
         android:id="@+id/tvHint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Tapni ali pritisni za začetek"
+        android:text="@string/tap_to_start"
         android:textSize="14sp"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:layout_marginTop="8dp"
@@ -157,7 +157,7 @@
             style="Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="+2 kazen"
+            android:text="@string/penalty_plus2"
             android:layout_marginEnd="8dp"/>
 
         <com.google.android.material.button.MaterialButton
@@ -165,7 +165,7 @@
             style="Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="DNF"
+            android:text="@string/penalty_dnf"
             android:layout_marginEnd="8dp"/>
 
         <com.google.android.material.button.MaterialButton
@@ -173,7 +173,7 @@
             style="Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Izbriši"
+            android:text="@string/delete"
             app:strokeColor="?attr/colorError"
             android:textColor="?attr/colorError"/>
     </LinearLayout>

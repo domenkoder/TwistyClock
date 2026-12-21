@@ -31,7 +31,6 @@ public class HistoryFragment extends Fragment implements HistoryAdapter.OnSolveA
     private RecyclerView recyclerView;
     private TextView tvEmptyHistory;
     private HistoryAdapter adapter;
-    private List<Solve> sessionSolves = new ArrayList<>();
     private List<Solve> allSolves = new ArrayList<>();
 
     @Nullable
@@ -55,7 +54,7 @@ public class HistoryFragment extends Fragment implements HistoryAdapter.OnSolveA
         allSolves = SolveRepository.loadSolves(requireContext());
         String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
 
-        sessionSolves = new ArrayList<>();
+        List<Solve> sessionSolves = new ArrayList<>();
         for (Solve s : allSolves) {
             if (s.getSessionId().equals(activeSessionId)) {
                 sessionSolves.add(s);

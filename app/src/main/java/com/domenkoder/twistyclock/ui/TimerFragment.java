@@ -45,7 +45,7 @@ public class TimerFragment extends Fragment {
 
     private SolveCallback solveCallback;
     private TextView tvScramble, tvTimer, tvHint, tvPbDisplay, tvActiveSession;
-    private MaterialButton btnNewScramble, btnManualEntry, btnLastPlus2, btnLastDnf, btnLastDelete;
+    private MaterialButton btnLastPlus2, btnLastDnf, btnLastDelete;
     private SwitchMaterial switchInspection;
     private View rootLayout;
     private View layoutPostSolve;
@@ -81,8 +81,8 @@ public class TimerFragment extends Fragment {
         tvHint = view.findViewById(R.id.tvHint);
         tvPbDisplay = view.findViewById(R.id.tvPbDisplay);
         tvActiveSession = view.findViewById(R.id.tvActiveSession);
-        btnNewScramble = view.findViewById(R.id.btnNewScramble);
-        btnManualEntry = view.findViewById(R.id.btnManualEntry);
+        MaterialButton btnNewScramble = view.findViewById(R.id.btnNewScramble);
+        MaterialButton btnManualEntry = view.findViewById(R.id.btnManualEntry);
         switchInspection = view.findViewById(R.id.switchInspection);
         rootLayout = view.findViewById(R.id.timerRootLayout);
         layoutPostSolve = view.findViewById(R.id.layoutPostSolve);
@@ -127,21 +127,20 @@ public class TimerFragment extends Fragment {
 
         String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
         List<Session> sessions = SolveRepository.loadSessions(requireContext());
-        String activeSessionName = "Session 1";
-        for (Session s : sessions) {
-            if (s.getId().equals(activeSessionId)) {
-                activeSessionName = s.getName();
-                break;
-            }
-        }
-        tvActiveSession.setText("Seja: " + activeSessionName);
+        String activeSessionName = sessions.stream()
+                .filter(s -> s.getId().equals(activeSessionId))
+                .map(Session::getName)
+                .findFirst()
+                .orElse("Session 1");
+
+        tvActiveSession.setText(getString(R.string.active_session_format, activeSessionName));
 
         sessionSolves = SolveRepository.loadSolvesForSession(requireContext(), activeSessionId);
         long pb = StatsCalculator.getBestTime(sessionSolves);
         if (pb > 0) {
-            tvPbDisplay.setText("PB: " + Solve.formatMs(pb, threeDecimals));
+            tvPbDisplay.setText(getString(R.string.pb_format, Solve.formatMs(pb, threeDecimals)));
         } else {
-            tvPbDisplay.setText("PB: --");
+            tvPbDisplay.setText(getString(R.string.pb_format, "--"));
         }
     }
 
@@ -332,13 +331,10 @@ public class TimerFragment extends Fragment {
         List<Solve> allSolves = SolveRepository.loadSolves(requireContext());
         String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
         
-        Solve target = null;
-        for (int i = allSolves.size() - 1; i >= 0; i--) {
-            if (allSolves.get(i).getSessionId().equals(activeSessionId)) {
-                target = allSolves.get(i);
-                break;
-            }
-        }
+        Solve target = allSolves.stream()
+                .filter(s -> s.getSessionId().equals(activeSessionId))
+                .reduce((first, second) -> second)
+                .orElse(null);
 
         if (target != null) {
             if (target.getPenalty() == penalty) {
@@ -360,18 +356,13 @@ public class TimerFragment extends Fragment {
         List<Solve> allSolves = SolveRepository.loadSolves(requireContext());
         String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
 
-        Solve target = null;
-        int targetIdx = -1;
-        for (int i = allSolves.size() - 1; i >= 0; i--) {
-            if (allSolves.get(i).getSessionId().equals(activeSessionId)) {
-                target = allSolves.get(i);
-                targetIdx = i;
-                break;
-            }
-        }
+        Solve target = allSolves.stream()
+                .filter(s -> s.getSessionId().equals(activeSessionId))
+                .reduce((first, second) -> second)
+                .orElse(null);
 
-        if (target != null && targetIdx != -1) {
-            allSolves.remove(targetIdx);
+        if (target != null) {
+            allSolves.remove(target);
             SolveRepository.saveSolves(requireContext(), allSolves);
             Toast.makeText(requireContext(), "Zadnja rešitev izbrisana", Toast.LENGTH_SHORT).show();
             currentState = TimerState.IDLE;
