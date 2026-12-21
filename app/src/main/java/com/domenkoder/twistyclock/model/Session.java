@@ -8,8 +8,8 @@ import org.json.JSONObject;
  * podobno kot v aplikaciji Twisty Timer.
  */
 public class Session {
-    private String id;
-    private String name;
+    private final String id;
+    private final String name;
 
     public Session(String id, String name) {
         this.id = id;
@@ -22,10 +22,6 @@ public class Session {
 
     public String getName() {
         return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     /**

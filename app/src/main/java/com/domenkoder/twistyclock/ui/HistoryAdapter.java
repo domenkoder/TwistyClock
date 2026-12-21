@@ -27,7 +27,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.SolveVie
     }
 
     private List<Solve> solves;
-    private OnSolveActionListener listener;
+    private final OnSolveActionListener listener;
 
     public HistoryAdapter(List<Solve> solves, OnSolveActionListener listener) {
         this.solves = solves;
@@ -36,7 +36,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.SolveVie
 
     public void setSolves(List<Solve> solves) {
         this.solves = solves;
-        notifyDataSetChanged();
+        notifyItemRangeChanged(0, solves.size());
     }
 
     @NonNull
@@ -49,12 +49,11 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.SolveVie
     @Override
     public void onBindViewHolder(@NonNull SolveViewHolder holder, int position) {
         Solve solve = solves.get(position);
-        int solveNumber = solves.size() - position; // Najnovejša rešitev ima najvišjo številko ali obratno
-        holder.tvSolveNumber.setText("#" + solveNumber);
+        int solveNumber = solves.size() - position;
+        holder.tvSolveNumber.setText(holder.itemView.getContext().getString(R.string.solve_number_placeholder, solveNumber));
         holder.tvSolveTime.setText(solve.getFormattedTime());
         holder.tvSolveScramble.setText(solve.getScramble());
 
-        // Označi aktivne gumbe glede na kazen (+2 ali DNF)
         if (solve.getPenalty() == Solve.Penalty.PLUS_2) {
             holder.btnPlus2.setBackgroundColor(0xFF6200EE);
             holder.btnPlus2.setTextColor(0xFFFFFFFF);

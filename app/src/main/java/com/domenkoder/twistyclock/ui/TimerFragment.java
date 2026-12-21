@@ -1,11 +1,14 @@
 package com.domenkoder.twistyclock.ui;
 
 import android.animation.ObjectAnimator;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,13 +28,17 @@ import com.domenkoder.twistyclock.utils.ScrambleGenerator;
 import com.domenkoder.twistyclock.utils.SolveRepository;
 import com.domenkoder.twistyclock.utils.StatsCalculator;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import java.util.List;
+import java.util.UUID;
+import java.util.stream.IntStream;
 
 /**
  * Fragment za časovnik (Timer) z vizualnim prikazom premešane kocke (CubeVisualizerView),
- * sejami, ročnim vnosom, zen načinom, 3 decimalkami, PB in animacijami ob rekordih.
+ * hitrim izbirnikom sej (Chip), kopiranjem premešalca, ročnim vnosom, zen načinom, 3 decimalkami,
+ * PB in animacijami ob rekordih.
  */
 public class TimerFragment extends Fragment {
 
@@ -44,7 +51,8 @@ public class TimerFragment extends Fragment {
     }
 
     private SolveCallback solveCallback;
-    private TextView tvScramble, tvTimer, tvHint, tvPbDisplay, tvActiveSession;
+    private TextView tvScramble, tvTimer, tvHint, tvPbDisplay;
+    private Chip chipActiveSession;
     private MaterialButton btnLastPlus2, btnLastDnf, btnLastDelete;
     private SwitchMaterial switchInspection;
     private View rootLayout;
@@ -80,7 +88,7 @@ public class TimerFragment extends Fragment {
         tvTimer = view.findViewById(R.id.tvTimer);
         tvHint = view.findViewById(R.id.tvHint);
         tvPbDisplay = view.findViewById(R.id.tvPbDisplay);
-        tvActiveSession = view.findViewById(R.id.tvActiveSession);
+        chipActiveSession = view.findViewById(R.id.chipActiveSession);
         MaterialButton btnNewScramble = view.findViewById(R.id.btnNewScramble);
         MaterialButton btnManualEntry = view.findViewById(R.id.btnManualEntry);
         switchInspection = view.findViewById(R.id.switchInspection);
@@ -96,6 +104,19 @@ public class TimerFragment extends Fragment {
 
         btnNewScramble.setOnClickListener(v -> generateNewScramble());
         btnManualEntry.setOnClickListener(v -> showManualEntryDialog());
+        chipActiveSession.setOnClickListener(v -> showManageSessionsDialog());
+
+        // Kopiranje premešalca v odložišče ob kliku nanj
+        tvScramble.setOnClickListener(v -> {
+            if (getContext() != null && currentScramble != null) {
+                ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                ClipData clip = ClipData.newPlainText("Rubiks Scramble", currentScramble);
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(clip);
+                    Toast.makeText(requireContext(), "Premešalec kopiran v odložišče!", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
 
         btnNewScramble.setFocusable(false);
         btnManualEntry.setFocusable(false);
@@ -104,7 +125,10 @@ public class TimerFragment extends Fragment {
         btnLastDnf.setFocusable(false);
         btnLastDelete.setFocusable(false);
 
-        rootLayout.setOnClickListener(v -> handleScreenTap());
+        rootLayout.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            handleScreenTap();
+        });
 
         btnLastPlus2.setOnClickListener(v -> applyPenaltyToLast(Solve.Penalty.PLUS_2));
         btnLastDnf.setOnClickListener(v -> applyPenaltyToLast(Solve.Penalty.DNF));
@@ -133,7 +157,7 @@ public class TimerFragment extends Fragment {
                 .findFirst()
                 .orElse("Session 1");
 
-        tvActiveSession.setText(getString(R.string.active_session_format, activeSessionName));
+        chipActiveSession.setText(getString(R.string.active_session_format, activeSessionName));
 
         sessionSolves = SolveRepository.loadSolvesForSession(requireContext(), activeSessionId);
         long pb = StatsCalculator.getBestTime(sessionSolves);
@@ -150,6 +174,58 @@ public class TimerFragment extends Fragment {
         if (cubeVisualizerView != null) {
             cubeVisualizerView.setScramble(currentScramble);
         }
+    }
+
+    private void showManageSessionsDialog() {
+        if (getContext() == null) return;
+        List<Session> sessions = SolveRepository.loadSessions(requireContext());
+        String activeId = SolveRepository.getActiveSessionId(requireContext());
+
+        String[] sessionNames = sessions.stream()
+                .map(Session::getName)
+                .toArray(String[]::new);
+
+        int checkedItem = IntStream.range(0, sessions.size())
+                .filter(i -> sessions.get(i).getId().equals(activeId))
+                .findFirst()
+                .orElse(0);
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Izberi ali upravljaj sejo")
+                .setSingleChoiceItems(sessionNames, checkedItem, (dialog, which) -> {
+                    Session selected = sessions.get(which);
+                    SolveRepository.setActiveSessionId(requireContext(), selected.getId());
+                    loadPreferencesAndData();
+                    Toast.makeText(requireContext(), "Aktivna seja: " + selected.getName(), Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                })
+                .setPositiveButton("Nova seja", (dialog, which) -> showNewSessionDialog())
+                .setNegativeButton("Zapri", null)
+                .show();
+    }
+
+    private void showNewSessionDialog() {
+        if (getContext() == null) return;
+        EditText input = new EditText(requireContext());
+        input.setHint("Ime seje (npr. One-Handed)");
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Ustvari novo sejo")
+                .setView(input)
+                .setPositiveButton("Ustvari", (dialog, which) -> {
+                    String name = input.getText().toString().trim();
+                    if (!name.isEmpty()) {
+                        List<Session> sessions = SolveRepository.loadSessions(requireContext());
+                        String newId = "session_" + UUID.randomUUID().toString();
+                        sessions.add(new Session(newId, name));
+                        SolveRepository.saveSessions(requireContext(), sessions);
+                        SolveRepository.setActiveSessionId(requireContext(), newId);
+                        loadPreferencesAndData();
+                        Toast.makeText(requireContext(), "Seja ustvarjena in aktivirana!", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Prekliči", null)
+                .show();
     }
 
     private void handleScreenTap() {
