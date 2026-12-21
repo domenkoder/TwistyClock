@@ -48,10 +48,18 @@
                 android:textAlignment="center"
                 android:textColor="?attr/colorOnSurface"/>
 
+            <!-- Visualizer za prikaz premešane kocke na vseh straneh -->
+            <com.domenkoder.twistyclock.ui.CubeVisualizerView
+                android:id="@+id/cubeVisualizerView"
+                android:layout_width="160dp"
+                android:layout_height="120dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="4dp"/>
+
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="8dp">
 
                 <TextView
                     android:id="@+id/tvPbDisplay"

@@ -30,8 +30,8 @@ import com.google.android.material.switchmaterial.SwitchMaterial;
 import java.util.List;
 
 /**
- * Fragment za časovnik (Timer) z naprednimi funkcijami po navdihu Twisty Timerja:
- * seje, ročni vnos časa, zen način, 3 decimalke, PB prikaz in animacije ob rekordih.
+ * Fragment za časovnik (Timer) z vizualnim prikazom premešane kocke (CubeVisualizerView),
+ * sejami, ročnim vnosom, zen načinom, 3 decimalkami, PB in animacijami ob rekordih.
  */
 public class TimerFragment extends Fragment {
 
@@ -49,6 +49,7 @@ public class TimerFragment extends Fragment {
     private SwitchMaterial switchInspection;
     private View rootLayout;
     private View layoutPostSolve;
+    private CubeVisualizerView cubeVisualizerView;
 
     private enum TimerState { IDLE, INSPECTING, RUNNING, FINISHED }
     private TimerState currentState = TimerState.IDLE;
@@ -88,6 +89,7 @@ public class TimerFragment extends Fragment {
         btnLastPlus2 = view.findViewById(R.id.btnLastPlus2);
         btnLastDnf = view.findViewById(R.id.btnLastDnf);
         btnLastDelete = view.findViewById(R.id.btnLastDelete);
+        cubeVisualizerView = view.findViewById(R.id.cubeVisualizerView);
 
         loadPreferencesAndData();
         generateNewScramble();
@@ -146,6 +148,9 @@ public class TimerFragment extends Fragment {
     private void generateNewScramble() {
         currentScramble = ScrambleGenerator.generate3x3();
         tvScramble.setText(currentScramble);
+        if (cubeVisualizerView != null) {
+            cubeVisualizerView.setScramble(currentScramble);
+        }
     }
 
     private void handleScreenTap() {
@@ -154,7 +159,7 @@ public class TimerFragment extends Fragment {
                 if (switchInspection.isChecked()) {
                     startInspection();
                 } else {
-                    startSolveTimer();
+                    startSolveTimerWithPenalty();
                 }
                 break;
             case INSPECTING:
@@ -211,13 +216,6 @@ public class TimerFragment extends Fragment {
 
     private void stopInspectionAndStartSolve() {
         handler.removeCallbacks(inspectionRunnable);
-        long elapsedInspection = System.currentTimeMillis() - inspectionStartTime;
-        Solve.Penalty initialPenalty = Solve.Penalty.NONE;
-        if (elapsedInspection > 17000) {
-            initialPenalty = Solve.Penalty.DNF;
-        } else if (elapsedInspection > 15000) {
-            initialPenalty = Solve.Penalty.PLUS_2;
-        }
         startSolveTimerWithPenalty();
     }
 
@@ -227,10 +225,6 @@ public class TimerFragment extends Fragment {
         currentState = TimerState.FINISHED;
         tvHint.setText("Čas: DNF (Prekoračen čas ogleda). Tapni za naslednjega.");
         layoutPostSolve.setVisibility(View.VISIBLE);
-    }
-
-    private void startSolveTimer() {
-        startSolveTimerWithPenalty();
     }
 
     private void startSolveTimerWithPenalty() {
@@ -338,7 +332,6 @@ public class TimerFragment extends Fragment {
         List<Solve> allSolves = SolveRepository.loadSolves(requireContext());
         String activeSessionId = SolveRepository.getActiveSessionId(requireContext());
         
-        // Najdi zadnjo rešitev v aktivni seji
         Solve target = null;
         for (int i = allSolves.size() - 1; i >= 0; i--) {
             if (allSolves.get(i).getSessionId().equals(activeSessionId)) {
